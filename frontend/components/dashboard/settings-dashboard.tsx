@@ -37,12 +37,12 @@ export function SettingsDashboard() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
-            <Avatar className="size-14 rounded-xl">
+            <Avatar className="size-12 rounded-md">
               <AvatarImage
                 src={user?.avatarUrl ?? undefined}
                 alt={user?.displayName}
               />
-              <AvatarFallback className="rounded-xl">
+              <AvatarFallback className="rounded-md">
                 {(user?.displayName ?? "DP").slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>

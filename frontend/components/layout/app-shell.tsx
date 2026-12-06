@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Settings } from "lucide-react";
 
 import { DevAtlasIcon } from "@/components/icons/devatlas-icon";
-
+import { Breadcrumbs, type Crumb } from "@/components/layout/breadcrumbs";
+import { CommandPalette } from "@/components/layout/command-palette";
 import { ModeToggle } from "@/components/ui/mode-toggle";
 import { useCurrentUser, useLogout } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -19,7 +20,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
   SidebarContent,
@@ -44,13 +44,13 @@ import { cn } from "@/lib/utils";
 export function AppShell({
   children,
   title,
-  description,
+  crumbs,
   actions,
   hideHeader = false,
 }: {
   children: React.ReactNode;
   title?: string;
-  description?: string;
+  crumbs?: Crumb[];
   actions?: React.ReactNode;
   hideHeader?: boolean;
 }) {
@@ -61,7 +61,7 @@ export function AppShell({
 
   return (
     <SidebarProvider>
-      <Sidebar variant="inset" collapsible="icon">
+      <Sidebar variant="sidebar" collapsible="icon">
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
@@ -70,13 +70,10 @@ export function AppShell({
                 render={<Link href="/dashboard" />}
                 tooltip="DevAtlas"
               >
-                <DevAtlasIcon className="size-8 rounded-[10px]" />
-                <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                  <span className="truncate font-semibold">DevAtlas</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    Chat with your code
-                  </span>
-                </div>
+                <DevAtlasIcon variant="mono" className="size-6 text-foreground" />
+                <span className="truncate text-[15px] font-semibold group-data-[collapsible=icon]:hidden">
+                  DevAtlas
+                </span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -180,24 +177,22 @@ export function AppShell({
 
       <SidebarInset>
         {!hideHeader && (
-          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur">
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md">
             <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
             <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
               <div className="min-w-0">
-                {title && (
-                  <h1 className="truncate font-heading text-sm font-medium">
-                    {title}
-                  </h1>
-                )}
-                {description && (
-                  <p className="truncate text-xs text-muted-foreground">
-                    {description}
-                  </p>
-                )}
+                <Breadcrumbs
+                  crumbs={
+                    crumbs ?? [
+                      { label: "DevAtlas", href: "/dashboard" },
+                      ...(title ? [{ label: title }] : []),
+                    ]
+                  }
+                />
               </div>
               <div className="flex items-center gap-2">
                 {actions}
+                <CommandPalette />
                 <ModeToggle />
               </div>
             </div>
@@ -213,12 +208,12 @@ export function BrandMark({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "flex items-center gap-2.5 font-semibold tracking-tight",
+        "flex items-center gap-2 font-semibold tracking-tight",
         className
       )}
     >
-      <DevAtlasIcon className="size-8 rounded-[10px]" />
-      <span className="font-heading text-[1.05rem] leading-none">DevAtlas</span>
+      <DevAtlasIcon variant="mono" className="size-6 text-foreground" />
+      <span className="text-[15px] leading-none">DevAtlas</span>
     </div>
   );
 }

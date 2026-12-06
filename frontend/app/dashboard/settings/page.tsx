@@ -9,7 +9,6 @@ export default function SettingsPage() {
     <RequireAuth>
       <AppShell
         title="Settings"
-        description="Profile, appearance, and account preferences"
       >
         <SettingsDashboard />
       </AppShell>

@@ -96,12 +96,11 @@ export function ChatView({ repoId }: { repoId: string }) {
 
   return (
     <AppShell
-      title={repo.fullName}
-      description={
-        ready
-          ? "Ask questions grounded in this repository"
-          : "Waiting for indexing to finish"
-      }
+      crumbs={[
+        { label: "DevAtlas", href: "/dashboard" },
+        { label: repo.fullName, mono: true },
+        { label: "Chat" },
+      ]}
       actions={
         <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/dashboard" />}>
           <ArrowLeft data-icon="inline-start" />
