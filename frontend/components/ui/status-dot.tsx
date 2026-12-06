@@ -8,7 +8,7 @@ const config: Record<
   READY: { label: "Ready", dot: "bg-status-ready" },
   INDEXING: { label: "Processing", dot: "bg-status-processing", pulse: true },
   FAILED: { label: "Failed", dot: "bg-status-failed" },
-  PENDING: { label: "Queued", dot: "bg-status-queued" },
+  PENDING: { label: "Not indexed", dot: "bg-subtle" },
 };
 
 

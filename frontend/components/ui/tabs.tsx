@@ -29,8 +29,8 @@ const tabsListVariants = cva(
     variants: {
       variant: {
         default:
-          "w-full max-w-full justify-start gap-1 overflow-x-auto border-b bg-transparent",
-        line: "w-full max-w-full justify-start gap-1 overflow-x-auto border-b bg-transparent",
+          "w-full max-w-full justify-start gap-1 overflow-x-auto overflow-y-hidden border-b bg-transparent",
+        line: "w-full max-w-full justify-start gap-1 overflow-x-auto overflow-y-hidden border-b bg-transparent",
       },
     },
     defaultVariants: {

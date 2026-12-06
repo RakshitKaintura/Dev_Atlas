@@ -35,7 +35,7 @@ const statusFilters: { value: FilterStatus; label: string }[] = [
   { value: "ALL", label: "All statuses" },
   { value: "READY", label: "Ready" },
   { value: "INDEXING", label: "Processing" },
-  { value: "PENDING", label: "Queued" },
+  { value: "PENDING", label: "Not indexed" },
   { value: "FAILED", label: "Failed" },
 ];
 
