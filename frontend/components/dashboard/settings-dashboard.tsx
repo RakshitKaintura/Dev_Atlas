@@ -5,7 +5,6 @@ import { useTheme } from "next-themes";
 
 import { GitHubIcon } from "@/components/icons/github-icon";
 
-import { ModeToggle } from "@/components/ui/mode-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +22,7 @@ import { useCurrentUser, useLogout } from "@/hooks/use-auth";
 export function SettingsDashboard() {
   const { data: user } = useCurrentUser();
   const logout = useLogout();
-  const { theme, setTheme, resolvedTheme } = useTheme();
+  const { setTheme, resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
 
   return (
@@ -103,18 +102,6 @@ export function SettingsDashboard() {
               <Moon className="size-4 text-muted-foreground" />
             </div>
           </div>
-
-          <Separator />
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-1">
-              <Label>Theme selector</Label>
-              <p className="text-sm text-muted-foreground">
-                Current theme: {theme ?? "system"}
-              </p>
-            </div>
-            <ModeToggle />
-          </div>
         </CardContent>
       </Card>
 
@@ -126,7 +113,18 @@ export function SettingsDashboard() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 sm:flex-row">
-          <Button variant="outline" className="justify-start" disabled>
+          <Button
+            variant="outline"
+            className="justify-start"
+            nativeButton={false}
+            render={
+              <a
+                href="https://github.com/settings/applications"
+                target="_blank"
+                rel="noreferrer"
+              />
+            }
+          >
             <UserRound data-icon="inline-start" />
             Manage on GitHub
           </Button>
