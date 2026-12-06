@@ -9,7 +9,6 @@ export default function OverviewPage() {
     <RequireAuth>
       <AppShell
         title="Overview"
-        description="Workspace stats and recent repository activity"
       >
         <OverviewDashboard />
       </AppShell>

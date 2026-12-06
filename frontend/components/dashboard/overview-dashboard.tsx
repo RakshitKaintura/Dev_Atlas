@@ -9,15 +9,9 @@ import {
   MessageSquareCode,
 } from "lucide-react";
 
-import { RepoCard } from "@/components/dashboard/repo-card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { RepoRow, RepoRowSkeleton } from "@/components/dashboard/repo-row";
+import { Card, CardContent } from "@/components/ui/card";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRepos } from "@/hooks/use-repos";
 
@@ -33,23 +27,15 @@ function StatCard({
   icon: typeof FolderGit2;
 }) {
   return (
-    <Card size="sm">
-      <CardHeader className="pb-0">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <CardDescription>{label}</CardDescription>
-            <CardTitle className="mt-1 text-2xl font-semibold">{value}</CardTitle>
-          </div>
-          <div className="rounded-lg bg-muted p-2 text-muted-foreground">
-            <Icon className="size-4" />
-          </div>
+    <Card size="sm" className="gap-2">
+      <CardContent className="space-y-1">
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          {label}
+          <Icon className="size-4 text-subtle" aria-hidden />
         </div>
-      </CardHeader>
-      {hint ? (
-        <CardContent className="pt-0 text-xs text-muted-foreground">
-          {hint}
-        </CardContent>
-      ) : null}
+        <p className="text-2xl font-semibold tracking-[-0.03em]">{value}</p>
+        {hint ? <p className="text-xs text-subtle">{hint}</p> : null}
+      </CardContent>
     </Card>
   );
 }
@@ -77,7 +63,7 @@ export function OverviewDashboard() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {reposQuery.isLoading ? (
           Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-28 rounded-2xl" />
+            <Skeleton key={index} className="h-24" />
           ))
         ) : (
           <>
@@ -113,89 +99,56 @@ export function OverviewDashboard() {
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="font-heading text-lg font-semibold">Recent repositories</h2>
-              <p className="text-sm text-muted-foreground">
-                Jump back into a repo you have indexed recently.
-              </p>
+              <h2 className="text-base font-semibold tracking-[-0.02em]">Recent repositories</h2>
             </div>
             <Link
               href="/dashboard"
-              className="text-sm font-medium text-primary hover:underline"
+              className="text-[13px] text-accent-blue hover:underline"
             >
               View all
             </Link>
           </div>
 
-          {reposQuery.isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-              {Array.from({ length: 2 }).map((_, index) => (
-                <Skeleton key={index} className="h-44 rounded-2xl" />
-              ))}
-            </div>
-          ) : recentRepos.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-              {recentRepos.map((repo) => (
-                <RepoCard key={repo.id} repo={repo} />
-              ))}
-            </div>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>No repositories yet</CardTitle>
-                <CardDescription>
-                  Sync your GitHub repositories to start indexing and chatting
-                  with your code.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Link
-                  href="/dashboard"
-                  className="text-sm font-medium text-primary hover:underline"
-                >
-                  Go to repositories
-                </Link>
-              </CardContent>
-            </Card>
-          )}
+          <div className="flex flex-col gap-2">
+            {reposQuery.isLoading ? (
+              Array.from({ length: 3 }).map((_, index) => (
+                <RepoRowSkeleton key={index} />
+              ))
+            ) : recentRepos.length > 0 ? (
+              recentRepos.map((repo) => <RepoRow key={repo.id} repo={repo} />)
+            ) : (
+              <Card>
+                <CardContent className="space-y-2 text-[13px]">
+                  <p className="font-medium">No repositories yet</p>
+                  <p className="text-muted-foreground">
+                    Sync your GitHub repositories to start chatting with your code.
+                  </p>
+                  <Link href="/dashboard" className="text-accent-blue hover:underline">
+                    Go to repositories
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </section>
 
         <section className="space-y-4">
-          <div>
-            <h2 className="font-heading text-lg font-semibold">Workspace status</h2>
-            <p className="text-sm text-muted-foreground">
-              A quick snapshot of indexing across your connected repos.
-            </p>
-          </div>
-
+          <h2 className="text-base font-semibold tracking-[-0.02em]">Workspace status</h2>
           <Card>
-            <CardContent className="space-y-3 pt-6">
+            <CardContent className="divide-y">
               {reposQuery.isLoading ? (
                 Array.from({ length: 4 }).map((_, index) => (
-                  <Skeleton key={index} className="h-8 rounded-lg" />
+                  <Skeleton key={index} className="my-2 h-6" />
                 ))
               ) : (
-                <>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm text-muted-foreground">Ready</span>
-                    <Badge variant="secondary">{readyCount}</Badge>
+                (["READY", "INDEXING", "PENDING", "FAILED"] as const).map((st) => (
+                  <div key={st} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                    <StatusDot status={st} />
+                    <span className="font-mono text-[13px]">
+                      {repos.filter((r) => r.indexStatus === st).length}
+                    </span>
                   </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm text-muted-foreground">Indexing</span>
-                    <Badge variant="secondary">{indexingCount}</Badge>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm text-muted-foreground">Pending</span>
-                    <Badge variant="secondary">
-                      {repos.filter((repo) => repo.indexStatus === "PENDING").length}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm text-muted-foreground">Failed</span>
-                    <Badge variant={failedCount > 0 ? "destructive" : "secondary"}>
-                      {failedCount}
-                    </Badge>
-                  </div>
-                </>
+                ))
               )}
             </CardContent>
           </Card>

@@ -27,11 +27,11 @@ export function IndexErrorAlert({ message }: { message: string }) {
   return (
     <Alert
       variant="destructive"
-      className="border-dashed border-destructive/30 bg-destructive/5 px-3 py-2.5"
+      className="border-status-failed/30 bg-status-failed/5 px-3 py-2.5"
     >
       <AlertCircle className="size-4" />
       <AlertTitle className="text-xs font-semibold">Indexing failed</AlertTitle>
-      <AlertDescription className="text-xs text-destructive/90">
+      <AlertDescription className="text-xs text-muted-foreground">
         {!isExpandable ? (
           <p className="wrap-break-word leading-relaxed">{message}</p>
         ) : (
@@ -41,7 +41,7 @@ export function IndexErrorAlert({ message }: { message: string }) {
             )}
             <CollapsibleTrigger
               className={cn(
-                "inline-flex items-center gap-1 font-medium text-destructive hover:underline",
+                "inline-flex items-center gap-1 font-medium text-foreground hover:underline",
                 !open ? "mt-1.5" : "mt-0"
               )}
             >
@@ -54,7 +54,7 @@ export function IndexErrorAlert({ message }: { message: string }) {
               />
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2">
-              <div className="max-h-28 overflow-y-auto rounded-md border border-destructive/20 bg-destructive/10 p-2.5">
+              <div className="max-h-28 overflow-y-auto rounded-md border border-status-failed/20 bg-status-failed/10 p-2.5">
                 <p className="wrap-break-word whitespace-pre-wrap leading-relaxed">
                   {message}
                 </p>

@@ -49,7 +49,8 @@ function LoginContent() {
 
   return (
     <div className="relative flex min-h-svh flex-col overflow-hidden bg-background">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,oklch(from_var(--primary)_l_c_h/0.1),transparent_55%)]" />
+      <div className="hero-glow pointer-events-none absolute inset-0" />
+      <div className="bg-dot-grid pointer-events-none absolute inset-0 opacity-50" />
 
       <header className="relative z-10 flex h-14 items-center justify-between px-4">
         <Link href="/">
@@ -59,13 +60,13 @@ function LoginContent() {
       </header>
 
       <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">
-        <Card className="w-full max-w-sm border-border/70 bg-card/90 shadow-lg shadow-foreground/5 backdrop-blur-xl">
+        <Card className="w-full max-w-sm">
           <CardHeader className="space-y-4 text-center">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-foreground text-background">
-              <GitHubIcon className="size-6" />
+            <div className="mx-auto flex size-10 items-center justify-center rounded-md border bg-elevated">
+              <GitHubIcon className="size-5" />
             </div>
             <div className="space-y-1">
-              <CardTitle className="text-xl">Sign in</CardTitle>
+              <CardTitle className="text-xl font-semibold tracking-[-0.02em]">Sign in</CardTitle>
               <CardDescription>
                 Connect GitHub to chat with your repositories.
               </CardDescription>
@@ -85,10 +86,10 @@ function LoginContent() {
               href={getGitHubLoginUrl()}
               className={cn(
                 buttonVariants({ size: "lg" }),
-                "inline-flex w-full items-center justify-center gap-2 bg-foreground text-background hover:bg-foreground/90"
+                "inline-flex w-full items-center justify-center gap-2"
               )}
             >
-              <GitHubIcon className="size-5" />
+              <GitHubIcon className="size-4" />
               Continue with GitHub
             </a>
           </CardContent>

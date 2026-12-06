@@ -4,7 +4,7 @@ import { formatDistanceToNow } from "date-fns";
 import { Plus, RotateCcw, PanelLeftClose, Network, Trash2 } from "lucide-react";
 import Link from "next/link";
 
-import { IndexStatusBadge } from "@/components/dashboard/repo-status";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -45,7 +45,7 @@ export function ChatSidebar({
           <div className="space-y-1 min-w-0">
             <p className="truncate text-sm font-medium">{repo.fullName}</p>
             <div className="flex flex-wrap items-center gap-2">
-              <IndexStatusBadge status={repo.indexStatus} />
+              <StatusDot status={repo.indexStatus} />
               {repo.isPrivate && (
                 <span className="text-xs text-muted-foreground">Private</span>
               )}
