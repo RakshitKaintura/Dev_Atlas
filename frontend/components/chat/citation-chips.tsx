@@ -1,9 +1,15 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, ExternalLink, FileCode2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import type { Citation, Repository } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 export function citationHref(repo: Repository, citation: Citation) {
   const line =
@@ -17,37 +23,63 @@ export function citationHref(repo: Repository, citation: Citation) {
   return `https://github.com/${repo.fullName}/blob/${repo.defaultBranch}/${citation.filePath}${line}`;
 }
 
+function citationLabel(citation: Citation) {
+  if (citation.startLine == null) return citation.filePath;
+  const end =
+    citation.endLine && citation.endLine !== citation.startLine
+      ? `-${citation.endLine}`
+      : "";
+  return `${citation.filePath}:${citation.startLine}${end}`;
+}
+
+/** Collapsible "Sources (n)" list of retrieved file paths. */
 export function CitationChips({
   repo,
   citations,
+  defaultOpen = false,
 }: {
   repo: Repository;
   citations: Citation[];
+  defaultOpen?: boolean;
 }) {
+  const [open, setOpen] = useState(defaultOpen);
   if (!citations.length) return null;
 
   return (
-    <div className="flex flex-wrap gap-1.5 pt-1">
-      {citations.map((citation, index) => (
-        <Badge
-          key={`${citation.filePath}-${index}`}
-          variant="outline"
-          render={
-            <a
-              href={citationHref(repo, citation)}
-              target="_blank"
-              rel="noreferrer"
-            />
-          }
-          className="max-w-full gap-1 font-normal"
-        >
-          <span className="truncate">
-            {citation.filePath}
-            {citation.startLine != null ? `:${citation.startLine}` : ""}
-          </span>
-          <ExternalLink className="size-3 opacity-60" />
-        </Badge>
-      ))}
-    </div>
+    <Collapsible open={open} onOpenChange={setOpen} className="mt-4">
+      <CollapsibleTrigger
+        className="group inline-flex items-center gap-1.5 rounded-md py-1 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
+      >
+        <ChevronRight
+          aria-hidden
+          className={cn(
+            "size-3.5 transition-transform duration-150",
+            open && "rotate-90"
+          )}
+        />
+        Sources
+        <span className="font-mono text-subtle">({citations.length})</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ul className="mt-2 divide-y overflow-hidden rounded-md border">
+          {citations.map((citation, index) => (
+            <li key={`${citation.filePath}-${index}`}>
+              <a
+                href={citationHref(repo, citation)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2 px-3 py-2 font-mono text-xs text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+              >
+                <FileCode2 aria-hidden className="size-3.5 shrink-0 text-subtle" />
+                <span className="min-w-0 flex-1 truncate">
+                  {citationLabel(citation)}
+                </span>
+                <ExternalLink aria-hidden className="size-3 shrink-0 text-subtle" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

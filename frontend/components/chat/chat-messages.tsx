@@ -1,23 +1,37 @@
 "use client";
 
-import { Bot, UserRound } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { ChatMarkdown } from "@/components/chat/chat-markdown";
 import { CitationChips } from "@/components/chat/citation-chips";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-  MessageFooter,
-  MessageGroup,
-} from "@/components/ui/message";
+import { DevAtlasIcon } from "@/components/icons/devatlas-icon";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ChatMessage, Repository } from "@/lib/api";
-import { cn } from "@/lib/utils";
+
+function AssistantRow({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3">
+      <DevAtlasIcon variant="mono" className="mt-1 size-5 text-foreground" />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+function TypingIndicator() {
+  return (
+    <div role="status" className="flex h-7 items-center gap-1.5">
+      <span className="sr-only">DevAtlas is thinking</span>
+      {["[animation-delay:-0.3s]", "[animation-delay:-0.15s]", ""].map((delay, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className={`size-1.5 animate-pulse rounded-full bg-muted-foreground ${delay}`}
+        />
+      ))}
+    </div>
+  );
+}
 
 export function ChatMessages({
   repo,
@@ -35,123 +49,73 @@ export function ChatMessages({
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bottomRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
   }, [messages, streamText]);
 
   if (isLoading) {
     return (
-      <div className="flex flex-1 flex-col gap-4 p-6">
-        <Skeleton className="h-16 w-2/3 rounded-3xl" />
-        <Skeleton className="ml-auto h-12 w-1/2 rounded-3xl" />
-        <Skeleton className="h-24 w-3/4 rounded-3xl" />
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8">
+        <Skeleton className="ml-auto h-10 w-1/2" />
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+          <Skeleton className="h-4 w-2/3" />
+        </div>
       </div>
     );
   }
 
   return (
-    <ScrollArea className="flex-1">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6">
-        {messages.length === 0 && !streamText && (
-          <div className="rounded-2xl border border-dashed bg-muted/30 px-6 py-10 text-center">
-            <p className="font-medium">Ask anything about this codebase</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try “Where is authentication handled?” or “Explain the repository
-              indexing flow.”
+    <ScrollArea className="min-h-0 flex-1">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8">
+        {messages.length === 0 && !streamText && !isStreaming && (
+          <div className="py-16 text-center">
+            <DevAtlasIcon variant="mono" className="mx-auto mb-4 size-8" />
+            <h2 className="text-lg font-semibold tracking-[-0.02em]">
+              Ask anything about{" "}
+              <span className="font-mono text-base">{repo.name}</span>
+            </h2>
+            <p className="mt-2 text-[13px] text-muted-foreground">
+              Try “Where is authentication handled?” or “Explain the indexing
+              flow.”
             </p>
           </div>
         )}
 
-        <MessageGroup>
-          {messages.map((message) => {
-            const isUser = message.role === "USER";
-            return (
-              <Message key={message.id} align={isUser ? "end" : "start"}>
-                <MessageAvatar>
-                  <Avatar className="size-8">
-                    <AvatarFallback
-                      className={cn(
-                        isUser
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted"
-                      )}
-                    >
-                      {isUser ? (
-                        <UserRound className="size-4" />
-                      ) : (
-                        <Bot className="size-4" />
-                      )}
-                    </AvatarFallback>
-                  </Avatar>
-                </MessageAvatar>
-                <MessageContent>
-                  <Bubble
-                    variant={isUser ? "default" : "muted"}
-                    align={isUser ? "end" : "start"}
-                    className={cn(!isUser && "max-w-full")}
-                  >
-                    <BubbleContent className={cn(!isUser && "w-full max-w-full px-4 py-3")}>
-                      {isUser ? (
-                        <span className="whitespace-pre-wrap">
-                          {message.content}
-                        </span>
-                      ) : (
-                        <ChatMarkdown content={message.content} />
-                      )}
-                    </BubbleContent>
-                  </Bubble>
-                  {!isUser && message.citations?.length > 0 && (
-                    <MessageFooter>
-                      <CitationChips repo={repo} citations={message.citations} />
-                    </MessageFooter>
-                  )}
-                </MessageContent>
-              </Message>
-            );
-          })}
+        {messages.map((message) =>
+          message.role === "USER" ? (
+            <div key={message.id} className="flex justify-end">
+              <div className="max-w-[85%] rounded-lg border bg-card px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {message.content}
+              </div>
+            </div>
+          ) : (
+            <AssistantRow key={message.id}>
+              <ChatMarkdown content={message.content} />
+              {message.citations?.length > 0 && (
+                <CitationChips repo={repo} citations={message.citations} />
+              )}
+            </AssistantRow>
+          )
+        )}
 
-          {isStreaming && !streamText && (
-            <Message align="start">
-              <MessageAvatar>
-                <Avatar className="size-8">
-                  <AvatarFallback className="bg-muted">
-                    <Bot className="size-4" />
-                  </AvatarFallback>
-                </Avatar>
-              </MessageAvatar>
-              <MessageContent>
-                <Bubble variant="muted" align="start">
-                  <BubbleContent className="px-4 py-3">
-                    <div className="flex items-center gap-1.5 h-6">
-                      <div className="size-1.5 rounded-full bg-foreground/40 animate-bounce [animation-delay:-0.3s]"></div>
-                      <div className="size-1.5 rounded-full bg-foreground/40 animate-bounce [animation-delay:-0.15s]"></div>
-                      <div className="size-1.5 rounded-full bg-foreground/40 animate-bounce"></div>
-                    </div>
-                  </BubbleContent>
-                </Bubble>
-              </MessageContent>
-            </Message>
-          )}
+        {isStreaming && !streamText && (
+          <AssistantRow>
+            <TypingIndicator />
+          </AssistantRow>
+        )}
 
-          {streamText && (
-            <Message align="start">
-              <MessageAvatar>
-                <Avatar className="size-8">
-                  <AvatarFallback className="bg-muted">
-                    <Bot className="size-4" />
-                  </AvatarFallback>
-                </Avatar>
-              </MessageAvatar>
-              <MessageContent>
-                <Bubble variant="muted" align="start" className="max-w-full">
-                  <BubbleContent className="w-full max-w-full px-4 py-3">
-                    <ChatMarkdown content={streamText} isStreaming />
-                    <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-foreground/50 align-middle" />
-                  </BubbleContent>
-                </Bubble>
-              </MessageContent>
-            </Message>
-          )}
-        </MessageGroup>
+        {streamText && (
+          <AssistantRow>
+            <ChatMarkdown content={streamText} isStreaming />
+            <span
+              aria-hidden
+              className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-foreground/60 align-middle"
+            />
+          </AssistantRow>
+        )}
+
         <div ref={bottomRef} />
       </div>
     </ScrollArea>
