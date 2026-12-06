@@ -5,7 +5,6 @@ import {
   AlertCircle,
   CheckCircle2,
   FolderGit2,
-  LoaderCircle,
   MessageSquareCode,
 } from "lucide-react";
 
@@ -89,7 +88,7 @@ export function OverviewDashboard() {
               label="Needs attention"
               value={failedCount}
               hint={failedCount > 0 ? "Review failed indexing jobs" : "All repos healthy"}
-              icon={failedCount > 0 ? AlertCircle : LoaderCircle}
+              icon={failedCount > 0 ? AlertCircle : CheckCircle2}
             />
           </>
         )}

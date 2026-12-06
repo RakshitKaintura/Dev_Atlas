@@ -1,346 +1,305 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { CheckCircle2, FileText, File as FileIcon, Database, Brain } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Check } from "lucide-react";
 
-export function ProcessingAnimation({ stage }: { stage: string }) {
-  const renderAnimation = () => {
-    switch (stage) {
-      case "SCANNING":
-        return <ScanningAnimation />;
-      case "READING":
-        return <ReadingAnimation />;
-      case "CHUNKING":
-        return <ChunkingAnimation />;
-      case "EMBEDDING":
-        return <EmbeddingAnimation />;
-      case "ANALYZING_DATA":
-        return <AnalyzingDataAnimation />;
-      case "CREATING_CHART":
-        return <CreatingChartAnimation />;
-      case "BUILDING_FLOWCHART":
-        return <BuildingFlowchartAnimation />;
-      case "DELETING":
-        return <DeletingAnimation />;
-      case "COMPLETE":
-        return <CompleteAnimation />;
-      case "ERROR":
-        return <ErrorAnimation />;
-      default:
-        return <ScanningAnimation />;
-    }
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
+
+type Step = { key: string; label: string; description: string; log: string };
+
+const INDEX_STEPS: Step[] = [
+  {
+    key: "SCANNING",
+    label: "Scanning",
+    description: "Locating files in the repository",
+    log: "scanning repository tree",
+  },
+  {
+    key: "READING",
+    label: "Reading",
+    description: "Extracting text and identifying structure",
+    log: "reading source files",
+  },
+  {
+    key: "CHUNKING",
+    label: "Chunking",
+    description: "Splitting files into searchable chunks",
+    log: "splitting files into chunks",
+  },
+  {
+    key: "EMBEDDING",
+    label: "Embedding",
+    description: "Generating embeddings for vector search",
+    log: "generating embeddings",
+  },
+  {
+    key: "READY",
+    label: "Ready",
+    description: "Repository is ready to chat",
+    log: "done",
+  },
+];
+
+const DIAGRAM_STEPS: Step[] = [
+  {
+    key: "ANALYZING_DATA",
+    label: "Analyzing",
+    description: "Synthesizing structural and logical context",
+    log: "analyzing codebase structure",
+  },
+  {
+    key: "CREATING_CHART",
+    label: "Charting",
+    description: "Drafting architecture and schema diagrams",
+    log: "drafting architecture and schema diagrams",
+  },
+  {
+    key: "BUILDING_FLOWCHART",
+    label: "Flowcharts",
+    description: "Mapping request and data flows",
+    log: "mapping request and data flows",
+  },
+  {
+    key: "READY",
+    label: "Ready",
+    description: "Diagrams are ready to explore",
+    log: "done",
+  },
+];
+
+type Resolved = {
+  title: string;
+  steps: Step[];
+  activeIndex: number;
+  complete: boolean;
+  failed: boolean;
+  danger: boolean;
+};
+
+function resolveStage(stage: string): Resolved {
+  if (stage === "DELETING") {
+    return {
+      title: "Deleting index data",
+      steps: [
+        {
+          key: "DELETING",
+          label: "Deleting",
+          description: "Removing embeddings, diagrams and chat history",
+          log: "removing vector embeddings and diagrams",
+        },
+      ],
+      activeIndex: 0,
+      complete: false,
+      failed: false,
+      danger: true,
+    };
+  }
+
+  if (stage === "ERROR") {
+    return {
+      title: "Processing failed",
+      steps: [
+        {
+          key: "ERROR",
+          label: "Failed",
+          description: "An error occurred during processing",
+          log: "process exited with an error",
+        },
+      ],
+      activeIndex: 0,
+      complete: false,
+      failed: true,
+      danger: true,
+    };
+  }
+
+  const isDiagram = DIAGRAM_STEPS.some((s) => s.key === stage);
+  const steps = isDiagram ? DIAGRAM_STEPS : INDEX_STEPS;
+  const title = isDiagram ? "Generating diagrams" : "Indexing repository";
+
+  if (stage === "COMPLETE") {
+    return {
+      title,
+      steps,
+      activeIndex: steps.length - 1,
+      complete: true,
+      failed: false,
+      danger: false,
+    };
+  }
+
+  const found = steps.findIndex((s) => s.key === stage);
+  return {
+    title,
+    steps,
+    activeIndex: found < 0 ? 0 : found,
+    complete: false,
+    failed: false,
+    danger: false,
   };
-
-  const getTitle = () => {
-    switch (stage) {
-      case "SCANNING": return "Scanning Files";
-      case "READING": return "Reading Content";
-      case "CHUNKING": return "Creating Knowledge Chunks";
-      case "EMBEDDING": return "Feeding to AI";
-      case "ANALYZING_DATA": return "Analyzing Codebase";
-      case "CREATING_CHART": return "Building Architecture Diagram";
-      case "BUILDING_FLOWCHART": return "Constructing Data Flow";
-      case "DELETING": return "Deleting Data";
-      case "COMPLETE": return "Processing Complete";
-      case "ERROR": return "Processing Failed";
-      default: return "Processing...";
-    }
-  };
-
-  const getDescription = () => {
-    switch (stage) {
-      case "SCANNING": return "Locating and preparing files in the repository...";
-      case "READING": return "Extracting text and identifying structures...";
-      case "CHUNKING": return "Breaking down files into digestible pieces...";
-      case "EMBEDDING": return "Generating embeddings for vector search...";
-      case "ANALYZING_DATA": return "Synthesizing structural and logical context...";
-      case "CREATING_CHART": return "Drafting architecture and schema charts...";
-      case "BUILDING_FLOWCHART": return "Mapping out business logic and request flows...";
-      case "DELETING": return "Permanently removing vector embeddings and charts...";
-      case "COMPLETE": return "All tasks finished successfully.";
-      case "ERROR": return "An error occurred during processing.";
-      default: return "Please wait while we process your request...";
-    }
-  };
-
-  return (
-    <div className="flex flex-col items-center justify-center p-8 w-full max-w-md mx-auto min-h-[300px]">
-      <div className="h-40 w-full flex items-center justify-center mb-8 relative">
-        {renderAnimation()}
-      </div>
-      <motion.h3 
-        key={stage + "-title"}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-lg font-semibold text-foreground mb-2 text-center"
-      >
-        {getTitle()}
-      </motion.h3>
-      <motion.p 
-        key={stage + "-desc"}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="text-sm text-muted-foreground text-center"
-      >
-        {getDescription()}
-      </motion.p>
-    </div>
-  );
 }
 
-function ScanningAnimation() {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center">
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-        className="absolute w-24 h-24 rounded-full border border-primary/20 border-t-primary"
-      />
-      <motion.div
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: [0.8, 1.1, 1], opacity: [0, 1, 0.8] }}
-        transition={{ duration: 2, repeat: Infinity, repeatType: "reverse" }}
-      >
-        <FileIcon className="w-10 h-10 text-primary" />
-      </motion.div>
-    </div>
-  );
-}
+type StepState = "done" | "active" | "pending" | "failed";
 
-function ReadingAnimation() {
+function StepMarker({
+  state,
+  danger,
+  reduceMotion,
+}: {
+  state: StepState;
+  danger: boolean;
+  reduceMotion: boolean;
+}) {
+  if (state === "done") {
+    return (
+      <span className="flex size-5 items-center justify-center rounded-full border border-status-ready/50 text-status-ready">
+        <Check className="size-3" aria-hidden />
+      </span>
+    );
+  }
+
+  if (state === "pending") {
+    return (
+      <span className="size-5 rounded-full border border-border-strong p-[7px]">
+        <span className="block size-full rounded-full bg-border-strong" />
+      </span>
+    );
+  }
+
+  const dot =
+    danger || state === "failed" ? "bg-status-failed" : "bg-status-processing";
   return (
-    <div className="relative w-24 h-32 bg-card border rounded-lg p-3 flex flex-col gap-2 overflow-hidden shadow-sm">
-      {[1, 2, 3, 4].map((i) => (
-        <motion.div
-          key={i}
-          initial={{ scaleX: 0, opacity: 0 }}
-          animate={{ scaleX: 1, opacity: 1 }}
-          transition={{
-            duration: 0.5,
-            delay: i * 0.2,
-            repeat: Infinity,
-            repeatDelay: 1,
-          }}
-          style={{ originX: 0 }}
-          className={`h-2 rounded-full ${i === 1 ? 'w-full bg-primary/40' : i === 4 ? 'w-1/2 bg-muted-foreground/30' : 'w-full bg-muted-foreground/30'}`}
+    <span className="relative flex size-5 items-center justify-center">
+      {state === "active" && !reduceMotion && (
+        <motion.span
+          aria-hidden
+          className={cn("absolute size-2.5 rounded-full", dot)}
+          animate={{ scale: [1, 2.2], opacity: [0.5, 0] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
         />
-      ))}
-      <motion.div 
-        animate={{ top: ["0%", "100%", "0%"] }}
-        transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-        className="absolute left-0 right-0 h-1 bg-primary/50 shadow-[0_0_8px_rgba(var(--primary),0.8)] z-10"
-      />
-    </div>
+      )}
+      <span className={cn("relative size-2.5 rounded-full", dot)} />
+    </span>
   );
 }
 
-function ChunkingAnimation() {
-  return (
-    <div className="flex items-center gap-4">
-      <motion.div 
-        animate={{ x: [-10, 0, -10], opacity: [1, 0.5, 1] }}
-        transition={{ duration: 2, repeat: Infinity }}
-        className="w-16 h-20 bg-card border rounded-lg flex items-center justify-center"
-      >
-        <FileText className="w-6 h-6 text-muted-foreground" />
-      </motion.div>
-      <div className="flex flex-col gap-2">
-        {[1, 2, 3].map((i) => (
-          <motion.div
-            key={i}
-            initial={{ x: -20, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{
-              duration: 0.4,
-              delay: i * 0.3,
-              repeat: Infinity,
-              repeatDelay: 1.5,
-            }}
-            className="w-20 h-6 bg-primary/10 border border-primary/30 rounded text-[10px] flex items-center px-2 text-primary"
-          >
-            Chunk {i}
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
-}
+export function ProcessingAnimation({
+  stage,
+  filesProcessed = 0,
+  filesTotal = 0,
+}: {
+  stage: string;
+  filesProcessed?: number;
+  filesTotal?: number;
+}) {
+  const reduceMotion = useReducedMotion() ?? false;
+  const { title, steps, activeIndex, complete, failed, danger } =
+    resolveStage(stage);
+  const active = steps[activeIndex];
+  const hasCounts = filesTotal > 0 && !complete && !failed && !danger;
+  const percent = hasCounts
+    ? Math.min(100, Math.round((filesProcessed / filesTotal) * 100))
+    : 0;
 
-function EmbeddingAnimation() {
-  return (
-    <div className="flex items-center justify-between w-full max-w-[200px]">
-      <div className="flex flex-col gap-2">
-        {[1, 2, 3].map((i) => (
-          <motion.div
-            key={i}
-            animate={{ y: [-2, 2, -2] }}
-            transition={{ duration: 2, delay: i * 0.2, repeat: Infinity }}
-            className="w-8 h-6 bg-primary/20 rounded border border-primary/40"
-          />
-        ))}
-      </div>
-      
-      <div className="relative flex-1 h-20">
-        {[1, 2, 3].map((i) => (
-          <motion.div
-            key={i}
-            initial={{ left: "0%", opacity: 0 }}
-            animate={{ left: "80%", opacity: [0, 1, 0] }}
-            transition={{ duration: 1.5, delay: i * 0.4, repeat: Infinity }}
-            className="absolute top-[50%] w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_rgba(var(--primary),0.8)]"
-            style={{ marginTop: (i - 2) * 12 + "px" }}
-          />
-        ))}
-      </div>
+  function stateOf(i: number): StepState {
+    if (complete) return "done";
+    if (i < activeIndex) return "done";
+    if (i === activeIndex) return failed ? "failed" : "active";
+    return "pending";
+  }
 
-      <motion.div
-        animate={{ scale: [1, 1.1, 1], rotate: [0, 5, -5, 0] }}
-        transition={{ duration: 3, repeat: Infinity }}
-        className="w-16 h-16 bg-card border-2 border-primary rounded-full flex items-center justify-center relative overflow-hidden shrink-0"
-      >
-        <Brain className="w-8 h-8 text-primary relative z-10" />
-        <motion.div 
-          animate={{ opacity: [0, 0.5, 0] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-          className="absolute inset-0 bg-primary/20"
-        />
-      </motion.div>
-    </div>
-  );
-}
-
-function AnalyzingDataAnimation() {
-  return (
-    <div className="relative w-32 h-32">
-      <Database className="w-full h-full text-muted-foreground/20" />
-      <motion.div
-        className="absolute inset-0 flex flex-col items-center justify-center gap-2"
-        initial="hidden"
-        animate="visible"
-        variants={{
-          visible: { transition: { staggerChildren: 0.2 } },
-        }}
-      >
-        {[1, 2, 3].map((i) => (
-          <motion.div
-            key={i}
-            variants={{
-              hidden: { width: 0, opacity: 0 },
-              visible: { width: "60%", opacity: 1, transition: { repeat: Infinity, repeatType: "reverse", duration: 1.5 } }
-            }}
-            className="h-2 bg-primary rounded-full"
-          />
-        ))}
-      </motion.div>
-    </div>
-  );
-}
-
-function CreatingChartAnimation() {
-  return (
-    <div className="flex items-end gap-2 h-24 border-b-2 border-l-2 border-muted-foreground/30 p-2 pb-0 pl-2">
-      {[40, 70, 45, 90, 60].map((height, i) => (
-        <motion.div
-          key={i}
-          initial={{ height: 0 }}
-          animate={{ height: `${height}%` }}
-          transition={{ duration: 0.8, delay: i * 0.15, type: "spring", bounce: 0.4 }}
-          className="w-6 bg-primary rounded-t-sm"
-        />
-      ))}
-    </div>
-  );
-}
-
-function BuildingFlowchartAnimation() {
-  return (
-    <div className="relative w-40 h-32 flex flex-col items-center justify-between">
-      <motion.div 
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        className="w-16 h-8 bg-primary/20 border border-primary text-[10px] flex items-center justify-center rounded text-primary"
-      >
-        Start
-      </motion.div>
-      
-      <motion.div 
-        initial={{ height: 0 }}
-        animate={{ height: 24 }}
-        transition={{ delay: 0.3, duration: 0.4 }}
-        className="w-0.5 bg-primary/50"
-      />
-
-      <div className="flex gap-4">
-        <motion.div 
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ delay: 0.7 }}
-          className="w-16 h-8 bg-secondary border border-secondary-foreground/20 text-[10px] flex items-center justify-center rounded"
-        >
-          Process A
-        </motion.div>
-        
-        <motion.div 
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ delay: 0.9 }}
-          className="w-16 h-8 bg-secondary border border-secondary-foreground/20 text-[10px] flex items-center justify-center rounded"
-        >
-          Process B
-        </motion.div>
-      </div>
-
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.3 }}
-        className="absolute top-[56px] w-12 h-0.5 bg-primary/50"
-      />
-    </div>
-  );
-}
-
-function DeletingAnimation() {
-  return (
-    <div className="relative w-full h-full flex items-center justify-center">
-      <motion.div
-        animate={{ scale: [1, 0.8, 0], opacity: [1, 0.5, 0] }}
-        transition={{ duration: 1.5, repeat: Infinity }}
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-destructive"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
-      </motion.div>
-      <motion.div
-        animate={{ opacity: [0, 1, 0], scale: [0.8, 1.2, 1.5] }}
-        transition={{ duration: 1.5, repeat: Infinity }}
-        className="absolute w-32 h-32 rounded-full border border-destructive/20 bg-destructive/10"
-      />
-    </div>
-  );
-}
-
-function CompleteAnimation() {
   return (
     <motion.div
-      initial={{ scale: 0.5, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", bounce: 0.5 }}
-      className="text-green-500"
+      role="status"
+      aria-live="polite"
+      initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+      className="w-full max-w-md overflow-hidden rounded-lg border bg-card text-left"
     >
-      <CheckCircle2 className="w-20 h-20" />
-    </motion.div>
-  );
-}
+      <div className="flex items-center justify-between gap-3 border-b px-5 py-3.5">
+        <h3 className="text-sm font-semibold tracking-[-0.01em]">{title}</h3>
+        {steps.length > 1 && (
+          <span className="font-mono text-xs text-subtle">
+            {complete ? steps.length : activeIndex + 1}/{steps.length}
+          </span>
+        )}
+      </div>
 
-function ErrorAnimation() {
-  return (
-    <motion.div
-      initial={{ rotate: -10 }}
-      animate={{ rotate: 10 }}
-      transition={{ duration: 0.2, repeat: 5, repeatType: "reverse" }}
-      className="text-destructive flex flex-col items-center justify-center h-full"
-    >
-      <div className="text-4xl font-bold">Error</div>
+      <ol className="px-5 py-5">
+        {steps.map((step, i) => {
+          const state = stateOf(i);
+          const isLast = i === steps.length - 1;
+          return (
+            <li
+              key={step.key}
+              aria-current={state === "active" ? "step" : undefined}
+              className={cn("relative flex gap-3", !isLast && "pb-5")}
+            >
+              {!isLast && (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute top-5 bottom-0 left-[9.5px] w-px",
+                    state === "done" ? "bg-status-ready/40" : "bg-border"
+                  )}
+                />
+              )}
+              <div className="relative z-10 flex size-5 shrink-0 items-center justify-center bg-card">
+                <StepMarker
+                  state={state}
+                  danger={danger}
+                  reduceMotion={reduceMotion}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    className={cn(
+                      "text-[13px] font-medium",
+                      state === "pending" && "text-subtle",
+                      state === "done" && "text-muted-foreground"
+                    )}
+                  >
+                    {step.label}
+                  </span>
+                  <span className="font-mono text-xs text-subtle">
+                    {state === "done" && "done"}
+                    {state === "active" && "running"}
+                    {state === "failed" && "failed"}
+                  </span>
+                </div>
+                {(state === "active" || state === "failed") && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {step.description}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="border-t bg-background px-5 py-3 font-mono text-xs text-muted-foreground">
+        <div className="flex items-center justify-between gap-3">
+          <span className="min-w-0 truncate">
+            <span className="text-subtle">› </span>
+            {active.log}
+            {!complete && !failed && (
+              <span aria-hidden className="ml-0.5 animate-pulse">
+                ▍
+              </span>
+            )}
+          </span>
+          {hasCounts && (
+            <span className="shrink-0 tabular-nums">
+              {filesProcessed}/{filesTotal} files
+            </span>
+          )}
+        </div>
+        {hasCounts && <Progress value={percent} className="mt-2.5" />}
+      </div>
     </motion.div>
   );
 }

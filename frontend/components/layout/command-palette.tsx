@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { FolderGit2, LayoutGrid, Search, Settings, SunMoon } from "lucide-react";
 
@@ -18,7 +18,11 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { useRepos } from "@/hooks/use-repos";
 
+const noopSubscribe = () => () => {};
+const isMacSnapshot = () => /Mac|iPhone|iPad/.test(navigator.platform);
+
 export function CommandPalette() {
+  const isMac = useSyncExternalStore(noopSubscribe, isMacSnapshot, () => true);
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const reposQuery = useRepos();
@@ -53,7 +57,7 @@ export function CommandPalette() {
       >
         <Search className="size-3.5" />
         <span className="hidden sm:inline">Search</span>
-        <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
+        <Kbd className="hidden sm:inline-flex">{isMac ? "⌘K" : "Ctrl K"}</Kbd>
       </Button>
 
       <CommandDialog open={open} onOpenChange={setOpen}>

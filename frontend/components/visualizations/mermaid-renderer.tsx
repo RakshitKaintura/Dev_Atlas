@@ -1,228 +1,344 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import mermaid from "mermaid";
-import { Download, Copy, AlertCircle, Maximize, Minimize, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toPng } from "html-to-image";
-import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
+import { useTheme } from "next-themes";
+import {
+  TransformComponent,
+  TransformWrapper,
+  type ReactZoomPanPinchRef,
+} from "react-zoom-pan-pinch";
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  Download,
+  Maximize,
+  Minimize,
+  RotateCcw,
+  ScanSearch,
+  ZoomIn,
+  ZoomOut,
+  type LucideIcon,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+
+const THEMES = {
+  dark: {
+    background: "#000000",
+    primaryColor: "#0a0a0a",
+    primaryBorderColor: "#333333",
+    primaryTextColor: "#ededed",
+    secondaryColor: "#111111",
+    tertiaryColor: "#0a0a0a",
+    lineColor: "#6b6b6b",
+    textColor: "#ededed",
+    clusterBkg: "#0a0a0a",
+    clusterBorder: "#1f1f1f",
+    edgeLabelBackground: "#000000",
+    nodeBorder: "#333333",
+    mainBkg: "#0a0a0a",
+  },
+  light: {
+    background: "#ffffff",
+    primaryColor: "#ffffff",
+    primaryBorderColor: "#d4d4d4",
+    primaryTextColor: "#171717",
+    secondaryColor: "#fafafa",
+    tertiaryColor: "#ffffff",
+    lineColor: "#8f8f8f",
+    textColor: "#171717",
+    clusterBkg: "#fafafa",
+    clusterBorder: "#eaeaea",
+    edgeLabelBackground: "#ffffff",
+    nodeBorder: "#d4d4d4",
+    mainBkg: "#ffffff",
+  },
+} as const;
+
+function ToolButton({
+  label,
+  icon: Icon,
+  onClick,
+}: {
+  label: string;
+  icon: LucideIcon;
+  onClick: () => void;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onClick}
+            aria-label={label}
+          />
+        }
+      >
+        <Icon />
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 interface MermaidRendererProps {
   chart: string;
   onNodeClick?: (nodeText: string) => void;
+  selectedNode?: string | null;
 }
 
-export function MermaidRenderer({ chart, onNodeClick }: MermaidRendererProps) {
+export function MermaidRenderer({
+  chart,
+  onNodeClick,
+  selectedNode,
+}: MermaidRendererProps) {
+  const { resolvedTheme } = useTheme();
+  const mode = resolvedTheme === "light" ? "light" : "dark";
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const transformRef = useRef<ReactZoomPanPinchRef>(null);
   const [error, setError] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
+  const fit = useCallback(() => {
+    const viewport = viewportRef.current;
+    const svg = containerRef.current?.querySelector("svg");
+    const api = transformRef.current;
+    if (!viewport || !svg || !api) return;
+    const w = Number(svg.getAttribute("width"));
+    const h = Number(svg.getAttribute("height"));
+    if (!w || !h) return;
+    const pad = 48;
+    const scale = Math.min(
+      (viewport.clientWidth - pad) / w,
+      (viewport.clientHeight - pad - 56) / h,
+      1.5
+    );
+    api.setTransform(
+      (viewport.clientWidth - w * scale) / 2,
+      (viewport.clientHeight - 56 - h * scale) / 2,
+      scale,
+      0
+    );
+  }, []);
+
+  // Render the diagram
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !chart) return;
+    let cancelled = false;
+
     mermaid.initialize({
       startOnLoad: false,
-      theme: "dark",
-      securityLevel: "loose",
-      fontFamily: "var(--font-sans)",
+      theme: "base",
+      securityLevel: "strict",
+      fontFamily: "var(--font-geist-sans), system-ui, sans-serif",
+      themeVariables: THEMES[mode],
     });
 
-    if (containerRef.current && chart) {
-      setError(null);
-      containerRef.current.innerHTML = ""; // Clear previous render
-      
-      const renderId = `mermaid-${Math.random().toString(36).substring(2, 9)}`;
-      
-      mermaid.render(renderId, chart)
-        .then(({ svg }) => {
-          if (containerRef.current) {
-            containerRef.current.innerHTML = svg;
-            if (onNodeClick) {
-              const nodes = containerRef.current.querySelectorAll('.node');
-              nodes.forEach((node) => {
-                // SVG elements need a <title> child element for tooltips, not the HTML title attribute
-                let titleEl = node.querySelector('title') as SVGElement | null;
-                if (!titleEl) {
-                  titleEl = document.createElementNS('http://www.w3.org/2000/svg', 'title') as SVGElement;
-                  node.appendChild(titleEl);
-                }
-                titleEl.textContent = 'Click to learn more about this';
-                
-                const htmlNode = node as HTMLElement;
-                htmlNode.style.cursor = 'pointer';
-                htmlNode.style.transition = 'opacity 0.2s, filter 0.2s';
-                
-                node.addEventListener('mouseenter', () => {
-                  htmlNode.style.opacity = '0.8';
-                  htmlNode.style.filter = 'brightness(1.2)';
-                });
-                node.addEventListener('mouseleave', () => {
-                  htmlNode.style.opacity = '1';
-                  htmlNode.style.filter = 'none';
-                });
-              });
-            }
-          }
-        })
-        .catch((e) => {
-          console.error("Mermaid syntax error:", e);
-          setError(e.message || "Failed to render Mermaid chart");
-        });
-    }
-
-    const handleNodeClick = (e: MouseEvent) => {
-      if (!onNodeClick) return;
-      
-      // Find the closest parent with class "node"
-      const target = e.target as HTMLElement;
-      const node = target.closest('.node');
-      
-      if (node) {
-        e.preventDefault();
-        // Try to get text from nodeLabel, otherwise use textContent
-        const label = node.querySelector('.nodeLabel')?.textContent || node.textContent;
-        if (label) {
-          onNodeClick(label.trim());
+    const renderId = `mermaid-${Math.random().toString(36).slice(2, 9)}`;
+    mermaid
+      .render(renderId, chart)
+      .then(({ svg }) => {
+        if (cancelled) return;
+        setError(null);
+        container.innerHTML = svg;
+        const el = container.querySelector("svg");
+        const box = el?.viewBox.baseVal;
+        if (el && box && box.width) {
+          el.setAttribute("width", String(box.width));
+          el.setAttribute("height", String(box.height));
         }
-      }
-    };
+        container.querySelectorAll(".node").forEach((node) => {
+          const title = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "title"
+          );
+          title.textContent = "Click to learn more";
+          node.querySelector("title")?.remove();
+          node.appendChild(title);
+        });
+        requestAnimationFrame(fit);
+      })
+      .catch((e: Error) => {
+        if (cancelled) return;
+        setError(e.message || "Failed to render diagram");
+      });
 
-    const container = containerRef.current;
-    if (container) {
-      container.addEventListener("click", handleNodeClick);
-    }
-
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      if (container) {
-        container.removeEventListener("click", handleNodeClick);
-      }
+      cancelled = true;
     };
-  }, [chart, onNodeClick]);
+  }, [chart, mode, fit]);
 
-  const toggleFullscreen = () => {
+  // Node click delegation
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !onNodeClick) return;
+    const handle = (e: MouseEvent) => {
+      const node = (e.target as Element).closest(".node");
+      if (!node) return;
+      const label =
+        node.querySelector(".nodeLabel")?.textContent || node.textContent;
+      if (label) onNodeClick(label.trim());
+    };
+    container.addEventListener("click", handle);
+    return () => container.removeEventListener("click", handle);
+  }, [onNodeClick]);
+
+  // Mark the selected node
+  useEffect(() => {
+    containerRef.current?.querySelectorAll(".node").forEach((node) => {
+      const label = (
+        node.querySelector(".nodeLabel")?.textContent || node.textContent
+      )?.trim();
+      node.classList.toggle(
+        "is-selected",
+        !!selectedNode && label === selectedNode
+      );
+    });
+  }, [selectedNode, chart, mode, error]);
+
+  // Fullscreen state, refit afterwards
+  useEffect(() => {
+    const onFs = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+      requestAnimationFrame(fit);
+    };
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, [fit]);
+
+  function toggleFullscreen() {
     if (!document.fullscreenElement) {
       wrapperRef.current?.requestFullscreen().catch(console.error);
     } else {
       document.exitFullscreen().catch(console.error);
     }
-  };
+  }
 
-  const copyMermaidCode = () => {
-    navigator.clipboard.writeText(chart);
-  };
+  async function copySource() {
+    await navigator.clipboard.writeText(chart);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
 
-  const downloadImage = () => {
-    if (!containerRef.current) return;
-    
-    // Temporarily hide buttons for the screenshot
-    const buttons = document.getElementById("mermaid-buttons");
-    if (buttons) buttons.style.display = "none";
-    
-    const wrapper = containerRef.current.parentElement;
-    if (!wrapper) return;
-    
-    toPng(wrapper, { backgroundColor: "#09090b" }) // Assuming a dark background color
-      .then((dataUrl) => {
-        const a = document.createElement("a");
-        a.setAttribute("download", "devatlas-diagram.png");
-        a.setAttribute("href", dataUrl);
-        a.click();
-      })
-      .finally(() => {
-        if (buttons) buttons.style.display = "flex";
-      });
-  };
-
-  const Controls = () => {
-    const { zoomIn, zoomOut, resetTransform } = useControls();
-
-    useEffect(() => {
-      if (!isFullscreen) {
-        resetTransform();
-      }
-    }, [isFullscreen, resetTransform]);
-
-    return (
-      <div id="mermaid-controls" className="absolute bottom-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity bg-background/80 backdrop-blur-sm p-1.5 rounded-lg border shadow-sm z-50">
-        {isFullscreen && (
-          <>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => zoomIn()}>
-              <ZoomIn className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => zoomOut()}>
-              <ZoomOut className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => resetTransform()}>
-              <RotateCcw className="w-4 h-4" />
-            </Button>
-            <div className="w-px h-6 bg-border my-auto mx-1" />
-          </>
-        )}
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={toggleFullscreen}>
-          {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-        </Button>
-      </div>
-    );
-  };
+  async function exportPng() {
+    const node = containerRef.current;
+    if (!node) return;
+    const dataUrl = await toPng(node, {
+      backgroundColor: THEMES[mode].background,
+      pixelRatio: 2,
+      style: { transform: "none" },
+    });
+    const a = document.createElement("a");
+    a.download = "devatlas-diagram.png";
+    a.href = dataUrl;
+    a.click();
+  }
 
   return (
-    <div 
+    <div
       ref={wrapperRef}
-      className={`w-full border rounded-3xl overflow-hidden bg-muted/10 relative group ${isFullscreen ? 'h-screen border-none rounded-none' : 'h-[600px]'}`}
+      className={cn(
+        "canvas-dots mermaid-canvas relative overflow-hidden border bg-background",
+        isFullscreen
+          ? "h-screen rounded-none border-0"
+          : "h-full min-h-[420px] rounded-lg"
+      )}
     >
-      {error && (
-        <div className="absolute inset-0 p-6 flex flex-col items-center justify-center bg-muted/5 z-10 overflow-auto">
-          <Alert variant="destructive" className="max-w-xl">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription className="whitespace-pre-wrap font-mono text-xs">
-              {error}
-            </AlertDescription>
-          </Alert>
-          <div className="mt-4 p-4 bg-background border rounded-lg text-xs font-mono whitespace-pre-wrap w-full max-w-xl overflow-x-auto text-muted-foreground">
-            {chart}
+      {error ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-auto p-6">
+          <div role="alert" className="flex max-w-xl items-start gap-2 text-sm">
+            <AlertCircle
+              aria-hidden
+              className="mt-0.5 size-4 shrink-0 text-status-failed"
+            />
+            <div>
+              <p className="font-medium">This diagram could not be rendered</p>
+              <p className="mt-1 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
+                {error}
+              </p>
+            </div>
           </div>
+          <pre className="max-h-60 w-full max-w-xl overflow-auto rounded-md border bg-card p-4 font-mono text-xs text-muted-foreground">
+            {chart}
+          </pre>
+        </div>
+      ) : (
+        <div
+          ref={viewportRef}
+          className="absolute inset-0 cursor-grab active:cursor-grabbing"
+        >
+          <TransformWrapper
+            ref={transformRef}
+            initialScale={1}
+            minScale={0.1}
+            maxScale={8}
+            limitToBounds={false}
+            wheel={{ step: 0.1 }}
+            doubleClick={{ disabled: true }}
+          >
+            <TransformComponent
+              wrapperStyle={{ width: "100%", height: "100%" }}
+              contentStyle={{ width: "max-content", height: "max-content" }}
+            >
+              <div ref={containerRef} className="[&_.node]:cursor-pointer" />
+            </TransformComponent>
+          </TransformWrapper>
         </div>
       )}
-      
+
       {!error && (
-        <TransformWrapper
-          disabled={!isFullscreen}
-          initialScale={1}
-          minScale={0.1}
-          maxScale={8}
-          wheel={{ step: 0.008, disabled: !isFullscreen }}
-          pinch={{ disabled: !isFullscreen }}
-          doubleClick={{ disabled: !isFullscreen }}
-          panning={{ disabled: !isFullscreen }}
+        <div
+          role="toolbar"
+          aria-label="Diagram controls"
+          className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border bg-card p-1"
         >
-          <div className={`w-full h-full ${isFullscreen ? "cursor-grab active:cursor-grabbing" : ""}`}>
-            <TransformComponent wrapperStyle={{ width: "100%", height: "100%", overflow: isFullscreen ? "hidden" : "auto" }}>
-              <div 
-                ref={containerRef} 
-                className={`w-full h-full p-8 [&>svg]:!max-w-none [&>svg]:min-w-[1000px] [&>svg]:h-auto [&_.node]:cursor-pointer [&_.node:hover]:opacity-80 transition-opacity ${isFullscreen ? "flex items-center justify-center min-w-max min-h-max" : ""}`}
-              />
-            </TransformComponent>
-          </div>
-          <Controls />
-        </TransformWrapper>
-      )}
-      
-      {!error && (
-        <div id="mermaid-buttons" className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-50">
-          <Button variant="secondary" size="sm" onClick={copyMermaidCode}>
-            <Copy className="w-4 h-4 mr-2" />
-            Copy Code
-          </Button>
-          <Button variant="default" size="sm" onClick={downloadImage}>
-            <Download className="w-4 h-4 mr-2" />
-            Export PNG
-          </Button>
+          <ToolButton
+            label="Zoom in"
+            icon={ZoomIn}
+            onClick={() => transformRef.current?.zoomIn()}
+          />
+          <ToolButton
+            label="Zoom out"
+            icon={ZoomOut}
+            onClick={() => transformRef.current?.zoomOut()}
+          />
+          <ToolButton
+            label="Reset zoom"
+            icon={RotateCcw}
+            onClick={() => transformRef.current?.resetTransform()}
+          />
+          <ToolButton label="Fit to screen" icon={ScanSearch} onClick={fit} />
+          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+          <ToolButton
+            label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+            icon={isFullscreen ? Minimize : Maximize}
+            onClick={toggleFullscreen}
+          />
+          <ToolButton
+            label={copied ? "Copied" : "Copy Mermaid source"}
+            icon={copied ? Check : Copy}
+            onClick={() => void copySource()}
+          />
+          <ToolButton
+            label="Export PNG"
+            icon={Download}
+            onClick={() => void exportPng()}
+          />
         </div>
       )}
     </div>

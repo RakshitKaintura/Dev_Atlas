@@ -259,3 +259,8 @@
     scroll-behavior: auto !important;
   }
 }
+
+.mermaid-canvas svg .node *,
+.mermaid-canvas svg .cluster * {
+  filter: none !important;
+}

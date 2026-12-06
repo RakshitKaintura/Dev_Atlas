@@ -1,20 +1,21 @@
 "use client";
 
 import { formatDistanceToNow } from "date-fns";
-import { Plus, RotateCcw, PanelLeftClose, Network, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { Network, PanelLeftClose, Plus, RotateCcw, Trash2 } from "lucide-react";
 
-import { StatusDot } from "@/components/ui/status-dot";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusDot } from "@/components/ui/status-dot";
 import {
   useChatSessions,
   useCreateChatSession,
   useDeleteChatSession,
 } from "@/hooks/use-chat";
-import { useStartIndexing } from "@/hooks/use-repos";
+import { useClearIndex, useStartIndexing } from "@/hooks/use-repos";
 import type { Repository } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -29,37 +30,38 @@ export function ChatSidebar({
   sessionId: string | null;
   onSelectSession: (id: string) => void;
   onClose?: () => void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  clearIndex: any;
+  clearIndex: ReturnType<typeof useClearIndex>;
 }) {
   const ready = repo.indexStatus === "READY";
   const sessionsQuery = useChatSessions(repo.id, ready);
   const createSession = useCreateChatSession(repo.id);
   const deleteSession = useDeleteChatSession(repo.id);
   const reindex = useStartIndexing();
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
 
   return (
-    <aside className="flex w-full flex-col border-b md:w-72 md:border-r md:border-b-0">
+    <aside className="flex h-full w-full flex-col">
       <div className="space-y-3 p-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1 min-w-0">
-            <p className="truncate text-sm font-medium">{repo.fullName}</p>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 space-y-1.5">
+            <p className="truncate font-mono text-[13px] font-medium" title={repo.fullName}>
+              {repo.fullName}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
               <StatusDot status={repo.indexStatus} />
-              {repo.isPrivate && (
-                <span className="text-xs text-muted-foreground">Private</span>
-              )}
+              {repo.isPrivate && <span className="text-xs text-subtle">Private</span>}
             </div>
           </div>
           {onClose && (
             <Button
               variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
+              size="icon-sm"
+              className="shrink-0"
               onClick={onClose}
               aria-label="Close chat history"
             >
-              <PanelLeftClose className="size-4" />
+              <PanelLeftClose />
             </Button>
           )}
         </div>
@@ -79,7 +81,7 @@ export function ChatSidebar({
             New chat
           </Button>
           <Button
-            size="sm"
+            size="icon-sm"
             variant="outline"
             disabled={reindex.isPending || repo.indexStatus === "INDEXING"}
             onClick={() => reindex.mutate(repo.id)}
@@ -88,111 +90,115 @@ export function ChatSidebar({
             <RotateCcw />
           </Button>
           <Button
-            size="sm"
+            size="icon-sm"
             variant="outline"
             disabled={repo.indexStatus === "PENDING" || clearIndex.isPending}
-            onClick={() => {
-              if (window.confirm("Are you sure you want to delete all indexed data, visuals, and chat history for this repository?")) {
-                clearIndex.mutate(repo.id, {
-                  onSuccess: () => {
-                    // Navigate away from specific chat session if we were in one
-                    if (sessionId) {
-                      onSelectSession("");
-                    }
-                  }
-                });
-              }
-            }}
-            aria-label="Clear index data"
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => setConfirmClear(true)}
+            aria-label="Delete index data"
           >
             <Trash2 />
           </Button>
         </div>
-        
+
         <Button
-          render={<Link href={`/chat/${repo.id}/visualizations`} />}
           nativeButton={false}
-          variant="secondary"
+          render={<Link href={`/chat/${repo.id}/visualizations`} />}
+          variant="outline"
           size="sm"
           className="w-full"
           disabled={!ready}
         >
-          <Network data-icon="inline-start" className="mr-2 size-4" />
-          View Visualizations
+          <Network data-icon="inline-start" />
+          Visualizations
         </Button>
       </div>
 
-      <Separator />
+      <div className="border-t px-4 py-2.5 text-xs text-muted-foreground">Sessions</div>
 
-      <div className="px-4 py-2 text-xs font-medium text-muted-foreground">
-        Sessions
-      </div>
-
-      <ScrollArea className="flex-1">
-        <div className="space-y-1 px-2 pb-4">
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="space-y-0.5 px-2 pb-4">
           {!ready && (
-            <p className="px-2 text-xs text-muted-foreground">
+            <p className="px-2 text-xs text-subtle">
               Sessions unlock after indexing completes.
             </p>
           )}
 
           {sessionsQuery.isLoading &&
-            Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 rounded-xl" />
-            ))}
+            Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-11" />)}
 
           {sessionsQuery.data?.map((session) => (
             <div
               key={session.id}
               className={cn(
-                "group relative flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-muted",
+                "group relative flex items-center rounded-md transition-colors duration-150 hover:bg-muted",
                 sessionId === session.id && "bg-muted"
               )}
             >
               <button
                 type="button"
                 onClick={() => onSelectSession(session.id)}
-                className="flex-1 text-left min-w-0 pr-2"
+                aria-current={sessionId === session.id ? "true" : undefined}
+                className="min-w-0 flex-1 rounded-md px-2.5 py-2 text-left"
               >
-                <p className="truncate text-sm font-medium">{session.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {formatDistanceToNow(new Date(session.createdAt), {
-                    addSuffix: true,
-                  })}
+                <p className="truncate text-[13px] font-medium">{session.title}</p>
+                <p className="text-xs text-subtle">
+                  {formatDistanceToNow(new Date(session.createdAt), { addSuffix: true })}
                 </p>
               </button>
               <Button
                 variant="ghost"
-                size="icon"
-                className="h-7 w-7 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive shrink-0"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (window.confirm("Are you sure you want to delete this chat session?")) {
-                    deleteSession.mutate(session.id, {
-                      onSuccess: () => {
-                        if (sessionId === session.id) {
-                          onSelectSession("");
-                        }
-                      }
-                    });
-                  }
-                }}
+                size="icon-xs"
+                className="mr-1.5 shrink-0 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                onClick={() => setSessionToDelete(session.id)}
                 disabled={deleteSession.isPending}
-                aria-label="Delete chat session"
+                aria-label={`Delete chat session ${session.title}`}
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 />
               </Button>
             </div>
           ))}
 
           {ready && sessionsQuery.isSuccess && sessionsQuery.data.length === 0 && (
-            <p className="px-2 text-xs text-muted-foreground">
-              No chats yet. Start one to begin.
-            </p>
+            <p className="px-2 text-xs text-subtle">No chats yet. Start one to begin.</p>
           )}
         </div>
       </ScrollArea>
+
+      <ConfirmDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        title="Delete index data?"
+        description="This permanently deletes all indexed data, diagrams and chat history for this repository."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() =>
+          clearIndex.mutate(repo.id, {
+            onSuccess: () => {
+              if (sessionId) onSelectSession("");
+            },
+          })
+        }
+      />
+
+      <ConfirmDialog
+        open={sessionToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setSessionToDelete(null);
+        }}
+        title="Delete this chat?"
+        description="The conversation and its messages will be permanently deleted."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() => {
+          const id = sessionToDelete;
+          if (!id) return;
+          deleteSession.mutate(id, {
+            onSuccess: () => {
+              if (sessionId === id) onSelectSession("");
+            },
+          });
+        }}
+      />
     </aside>
   );
 }

@@ -10,6 +10,8 @@ import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { IndexingState } from "@/components/chat/indexing-state";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChatMessages, useChatSessions, useCreateChatSession, useStreamChat } from "@/hooks/use-chat";
 import { useIndexStatus, useRepository, useClearIndex } from "@/hooks/use-repos";
@@ -32,7 +34,9 @@ export function ChatView({ repoId }: { repoId: string }) {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
     null
   );
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const isMobile = useIsMobile();
+  const [desktopOpen, setDesktopOpen] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const autoCreateRef = useRef(false);
 
   const sessionId =
@@ -71,9 +75,13 @@ export function ChatView({ repoId }: { repoId: string }) {
   if (repoQuery.isLoading) {
     return (
       <AppShell title="Loading chat…">
-        <div className="grid flex-1 gap-4 p-4 md:grid-cols-[18rem_1fr]">
-          <Skeleton className="min-h-80 rounded-2xl" />
-          <Skeleton className="min-h-80 rounded-2xl" />
+        <div className="grid flex-1 md:grid-cols-[18rem_1fr]">
+          <Skeleton className="hidden rounded-none md:block" />
+          <div className="space-y-3 p-6">
+            <Skeleton className="ml-auto h-10 w-1/2" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
         </div>
       </AppShell>
     );
@@ -94,6 +102,26 @@ export function ChatView({ repoId }: { repoId: string }) {
 
   const repo = repoQuery.data;
 
+  const sidebar = (onClose: () => void, closeOnSelect = false) => (
+    <ChatSidebar
+      repo={{
+        ...repo,
+        indexStatus: indexStatus ?? repo.indexStatus,
+        filesProcessed: statusQuery.data?.filesProcessed ?? repo.filesProcessed,
+        filesTotal: statusQuery.data?.filesTotal ?? repo.filesTotal,
+        chunkCount: statusQuery.data?.chunkCount ?? repo.chunkCount,
+        errorMessage: statusQuery.data?.errorMessage ?? repo.errorMessage,
+      }}
+      sessionId={sessionId}
+      onSelectSession={(id) => {
+        setSelectedSessionId(id);
+        if (closeOnSelect) setMobileOpen(false);
+      }}
+      onClose={onClose}
+      clearIndex={clearIndex}
+    />
+  );
+
   return (
     <AppShell
       crumbs={[
@@ -102,46 +130,47 @@ export function ChatView({ repoId }: { repoId: string }) {
         { label: "Chat" },
       ]}
       actions={
-        <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/dashboard" />}>
+        <Button
+          variant="outline"
+          size="sm"
+          nativeButton={false}
+          aria-label="Back to repositories"
+          render={<Link href="/dashboard" />}
+        >
           <ArrowLeft data-icon="inline-start" />
-          Repos
+          <span className="hidden sm:inline">Repos</span>
         </Button>
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row relative">
-        {isSidebarOpen && (
-          <ChatSidebar
-            repo={{
-              ...repo,
-              indexStatus: indexStatus ?? repo.indexStatus,
-              filesProcessed:
-                statusQuery.data?.filesProcessed ?? repo.filesProcessed,
-              filesTotal: statusQuery.data?.filesTotal ?? repo.filesTotal,
-              chunkCount: statusQuery.data?.chunkCount ?? repo.chunkCount,
-              errorMessage: statusQuery.data?.errorMessage ?? repo.errorMessage,
-            }}
-            sessionId={sessionId}
-            onSelectSession={setSelectedSessionId}
-            onClose={() => setIsSidebarOpen(false)}
-            clearIndex={clearIndex}
-          />
+      <div className="relative flex min-h-0 flex-1">
+        {!isMobile && desktopOpen && (
+          <div className="hidden w-72 shrink-0 border-r md:block">{sidebar(() => setDesktopOpen(false))}</div>
+        )}
+        {isMobile && (
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetContent side="left" className="p-0 data-[side=left]:w-80">
+              <SheetTitle className="sr-only">Chat history</SheetTitle>
+              <SheetDescription className="sr-only">Sessions and repository actions</SheetDescription>
+              {sidebar(() => setMobileOpen(false), true)}
+            </SheetContent>
+          </Sheet>
         )}
 
-        <section className="flex min-h-[70vh] min-w-0 flex-1 flex-col relative">
-          {!isSidebarOpen && (
-            <div className="absolute left-4 top-4 z-10">
+        <section className="relative flex min-w-0 flex-1 flex-col">
+          {(isMobile || !desktopOpen) && (
+            <div className="absolute top-3 left-3 z-10">
               <Button
                 variant="outline"
-                size="icon"
-                className="h-8 w-8 rounded-md bg-background shadow-sm"
-                onClick={() => setIsSidebarOpen(true)}
+                size="icon-sm"
+                className="bg-background"
+                onClick={() => (isMobile ? setMobileOpen(true) : setDesktopOpen(true))}
                 aria-label="Open chat history"
               >
-                <PanelLeft className="size-4 text-muted-foreground" />
+                <PanelLeft />
               </Button>
             </div>
           )}
-          
+
           {clearIndex.isPending ? (
             <div className="flex h-full w-full items-center justify-center p-4">
               <ProcessingAnimation stage="DELETING" />

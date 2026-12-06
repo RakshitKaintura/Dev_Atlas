@@ -15,8 +15,8 @@ export type Crumb = { label: string; href?: string; mono?: boolean };
 
 export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
   return (
-    <Breadcrumb>
-      <BreadcrumbList className="flex-nowrap gap-2 text-[13px] sm:gap-2">
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="min-w-0 flex-nowrap gap-2 overflow-hidden text-[13px] sm:gap-2">
         {crumbs.map((crumb, i) => {
           const last = i === crumbs.length - 1;
           const cls = cn("truncate", crumb.mono && "font-mono text-xs");
