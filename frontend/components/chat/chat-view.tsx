@@ -102,9 +102,15 @@ export function ChatView({ repoId }: { repoId: string }) {
         { label: "Chat" },
       ]}
       actions={
-        <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/dashboard" />}>
+        <Button
+          variant="outline"
+          size="sm"
+          nativeButton={false}
+          aria-label="Back to repositories"
+          render={<Link href="/dashboard" />}
+        >
           <ArrowLeft data-icon="inline-start" />
-          Repos
+          <span className="hidden sm:inline">Repos</span>
         </Button>
       }
     >

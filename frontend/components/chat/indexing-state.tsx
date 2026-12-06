@@ -73,7 +73,11 @@ export function IndexingState({
 
   return (
     <div className="flex h-full w-full items-center justify-center p-4">
-      <ProcessingAnimation stage={status?.currentStage || "SCANNING"} />
+      <ProcessingAnimation
+        stage={status?.currentStage || "SCANNING"}
+        filesProcessed={filesProcessed}
+        filesTotal={filesTotal}
+      />
     </div>
   );
 }
