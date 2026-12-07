@@ -172,6 +172,9 @@ export function MermaidRenderer({
           node.appendChild(title);
         });
         requestAnimationFrame(fit);
+        void document.fonts.ready.then(() => {
+          if (!cancelled) requestAnimationFrame(fit);
+        });
       })
       .catch((e: Error) => {
         if (cancelled) return;

@@ -46,7 +46,7 @@ function indexedLabel(repo: Repository) {
   if (repo.indexedAt) {
     return `Indexed ${formatDistanceToNow(new Date(repo.indexedAt), { addSuffix: true })}`;
   }
-  return "Not indexed";
+  return "Never indexed";
 }
 
 export function RepoRow({ repo }: { repo: Repository }) {
