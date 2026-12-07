@@ -59,7 +59,7 @@ export function ChatComposer({
     <div className="sticky bottom-0 border-t bg-background/80 px-4 pt-3 pb-4 backdrop-blur-md">
       <div className="mx-auto max-w-3xl space-y-3">
         <div
-          className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5"
+          className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="group"
           aria-label="Quick prompts"
         >

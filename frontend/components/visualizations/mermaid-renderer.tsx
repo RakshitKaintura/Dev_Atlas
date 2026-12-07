@@ -172,6 +172,9 @@ export function MermaidRenderer({
           node.appendChild(title);
         });
         requestAnimationFrame(fit);
+        void document.fonts.ready.then(() => {
+          if (!cancelled) requestAnimationFrame(fit);
+        });
       })
       .catch((e: Error) => {
         if (cancelled) return;
@@ -288,7 +291,7 @@ export function MermaidRenderer({
             minScale={0.1}
             maxScale={8}
             limitToBounds={false}
-            wheel={{ step: 0.1 }}
+            wheel={{ step: 0.03 }}
             doubleClick={{ disabled: true }}
           >
             <TransformComponent

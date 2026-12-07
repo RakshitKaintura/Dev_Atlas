@@ -12,8 +12,8 @@ import devAtlas.backend.models.User;
 import devAtlas.backend.repository.UserRepo;
 import lombok.RequiredArgsConstructor;
 
-@Service 
 @RequiredArgsConstructor 
+@Service 
 public class UserService {
     
     private final UserRepo repo;
@@ -61,6 +61,4 @@ public class UserService {
         }
         return Long.parseLong(String.valueOf(value));
     }
-
-	
 }
