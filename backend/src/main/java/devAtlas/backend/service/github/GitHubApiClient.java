@@ -90,6 +90,5 @@ public class GitHubApiClient {
                 .defaultHeader(HttpHeaders.ACCEPT, "application/vnd.github+json")
                 .defaultHeader("X-GitHub-Api-Version", "2022-11-28")
                 .defaultHeader(HttpHeaders.USER_AGENT, "DevAtlas")
-                .build();
-    }
+                .build();    }
 }

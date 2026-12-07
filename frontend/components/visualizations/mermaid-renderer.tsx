@@ -291,7 +291,7 @@ export function MermaidRenderer({
             minScale={0.1}
             maxScale={8}
             limitToBounds={false}
-            wheel={{ step: 0.1 }}
+            wheel={{ step: 0.03 }}
             doubleClick={{ disabled: true }}
           >
             <TransformComponent
